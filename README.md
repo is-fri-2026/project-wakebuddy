@@ -2,7 +2,7 @@
 
 > A wake-up alarm that makes you complete a real task to turn it off, and notifies a buddy if you are still in bed. Built for students.
 
-**Status:** Proposal stage (week 4). The documentation is complete. The application code is not written yet. Milestones: midterm (week 7), final (week 12).
+**Status:** Proposal stage (week 4). The documentation is complete. The application code is not written yet. Milestones: midterm (week 8, includes cloud deployment set up in week 7), final (week 12).
 
 ## Authors
 
@@ -53,7 +53,7 @@ flowchart LR
 | Web front end | React + Vite (TypeScript) |
 | Database | PostgreSQL (Azure Database for PostgreSQL, EU region) |
 | Mobile | Flutter (Dart). *Still open: React Native is the alternative, pending the iOS alarm test.* |
-| Cloud | Microsoft Azure (App Service, Container Registry), pending professor's confirmation |
+| Cloud | Microsoft Azure (App Service, Container Registry), confirmed by the professor |
 | LLM provider | Claude or OpenAI API, called only from the backend |
 
 Reasons: see [docs/decisions/](docs/decisions/).

@@ -53,7 +53,7 @@ Modules: `auth`, `users`, `alarms`, `missions`, `buddies`, `wake-events`, `summa
 
 ## Deployment
 
-- **Hosting (proposed):** Microsoft Azure, using Azure for Students credit. The API runs as a Linux container on Azure App Service. The database is Azure Database for PostgreSQL (Flexible Server) in an EU region. The web app is a static build served by Azure Static Web Apps or a second App Service. Final choice depends on the professor's guidance on Azure for the course.
+- **Hosting:** Microsoft Azure, using Azure for Students credit. The API runs as a Linux container on Azure App Service. The database is Azure Database for PostgreSQL (Flexible Server) in an EU region. The web app is a static build served by Azure Static Web Apps or a second App Service. The professor confirmed Azure is fine; deployment is set up in week 7.
 - **Images:** built in CI and pushed to Azure Container Registry.
 - **CI/CD:** GitHub Actions builds and tests every pull request. Merging to `main` builds the image and deploys it to App Service.
 - **Secrets:** database credentials, JWT signing key, and LLM API key are stored as App Service application settings, not in the repository. CI reads deployment credentials from GitHub Actions secrets.
