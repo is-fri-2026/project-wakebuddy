@@ -2,7 +2,7 @@
 
 **Team:** Raghav Verma (solo)
 **Milestone:** Proposal (week 4)
-**Status:** Passed (week 4). Updated 2026-11-29 after the professor's feedback: S2 and S3 are now Must (renumbered M8 and M9), and cloud deployment moved into the midterm.
+**Status:** Passed (week 4). Updated 2026-11-29 after the professor's feedback: S2 and S3 are now Must, and cloud deployment moved into the midterm.
 
 ## Problem
 
@@ -27,6 +27,7 @@ Roles are enforced on the server. Members can only read and change their own dat
 
 Format: *As a <role>, I want <goal>, so that <benefit>.* Priority: **M**ust / **S**hould / **C**ould / **W**on't.
 Each Must and Should story has a GitHub issue (from the "User story" template), assigned to a milestone and linked here.
+Story IDs are kept from the approved proposal so they match the issues. The Priority column is what counts: S2 and S3 are Must.
 
 | # | Story | Priority | Milestone | Issue |
 |---|-------|----------|-----------|-------|
@@ -38,8 +39,8 @@ Each Must and Should story has a GitHub issue (from the "User story" template), 
 | M6 | As a member, I want my accepted buddy to be notified if I don't dismiss my alarm in time, so that someone knows I need help. | M | final | #6 |
 | M7 | As a user, I want to log in and have my role enforced on every request, so that my data is protected. | M | midterm | #7 |
 | S1 | As an admin, I want to create, edit, and disable missions, so that the catalog stays current. | S | midterm | #8 |
-| M8 | As a member, I want a weekly summary of my wake history, so that I can see my progress. | M | final | #9 |
-| M9 | As a member, I want to ask an agent to reschedule my alarms, so that I can change my schedule by describing it. | M | final | #10 |
+| S2 | As a member, I want a weekly summary of my wake history, so that I can see my progress. | M | final | #9 |
+| S3 | As a member, I want to ask an agent to reschedule my alarms, so that I can change my schedule by describing it. | M | final | #10 |
 | S4 | As a member, I want the mobile app to handle missing network without crashing, so that I can still use it on the go. | S | final | #11 |
 | S5 | As a member, I want to stop my alarm by doing squats or push-ups in front of my phone camera, so that I have to get up and move. | S | final | #12 |
 
@@ -76,10 +77,10 @@ Each Must and Should story has a GitHub issue (from the "User story" template), 
 **S1: Manage missions** (Should)
 - Given I am an admin, when I disable a mission, then it cannot be attached to new alarms.
 
-**M8: Weekly summary** (Must; was S2)
+**S2: Weekly summary** (Must)
 - Given my last 7 wake events, when I request a summary, then the output matches the JSON schema. If it doesn't, the system retries once and then shows a plain-text fallback.
 
-**M9: Agent reschedule** (Must; was S3)
+**S3: Agent reschedule** (Must)
 - Given a request to reschedule, when the agent proposes changes, then nothing is written until I confirm. Delete actions need a second confirmation.
 
 **S4: Offline handling** (Should)
@@ -107,7 +108,7 @@ Exercise missions are checked on the phone. Camera frames are processed on the d
 | Milestone | Stories / features |
 |-----------|--------------------|
 | Midterm (week 8) | M1, M2, M3, M5, M7, S1. REST API with OpenAPI spec, web app for main member and admin flows, JWT auth with role checks, unit and integration tests (at least 3 API integration tests), CI on every PR, Dockerfile. Cloud deployment on Azure (App Service, Azure Database for PostgreSQL) with CD from `main` and a health check, set up in week 7. |
-| Final (week 12) | M4, M6, M8, M9, S4, S5. Flutter mobile app against the deployed API. LLM weekly summary (M8) and agent (M9). README, final decision records, and final AI log. |
+| Final (week 12) | M4, M6, S2, S3, S4, S5. Flutter mobile app against the deployed API. LLM weekly summary (S2) and agent (S3). README, final decision records, and final AI log. |
 
 Solo-work note: the final milestone carries the most risk, so the mobile app is limited to three screens (login, alarms, ringing alarm with mission). The LLM summary and the agent are required, so they are Must and are never cut. If time runs short, S4 and S5 are cut first, and the Won't list is final.
 
