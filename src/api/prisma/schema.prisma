@@ -1,0 +1,119 @@
+// WakeBuddy data model. Schema changes go through migrations only (prisma migrate dev).
+// No sleep, health, or biometric data is stored here.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  member
+  admin
+}
+
+enum MissionType {
+  math
+  qr
+  squat
+  pushup
+}
+
+enum BuddyStatus {
+  pending
+  accepted
+}
+
+model User {
+  id            String   @id @default(uuid()) @db.Uuid
+  email         String   @unique
+  passwordHash  String   @map("password_hash")
+  displayName   String   @map("display_name")
+  role          Role     @default(member)
+  pushToken     String?  @map("push_token")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  alarms        Alarm[]
+  wakeEvents    WakeEvent[]
+  sentLinks     BuddyLink[] @relation("requester")
+  receivedLinks BuddyLink[] @relation("buddy")
+
+  @@map("users")
+}
+
+model Alarm {
+  id                String   @id @default(uuid()) @db.Uuid
+  userId            String   @map("user_id") @db.Uuid
+  // Wall-clock time as "HH:MM" (24 h). The weekday mask has one bit per ISO day, Monday = bit 0.
+  alarmTime         String   @map("alarm_time") @db.VarChar(5)
+  weekdaysMask      Int      @map("weekdays_mask") @db.SmallInt
+  enabled           Boolean  @default(true)
+  escalationMinutes Int      @default(10) @map("escalation_minutes")
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  user              User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  missions          AlarmMission[]
+  wakeEvents        WakeEvent[]
+
+  @@index([userId])
+  @@map("alarms")
+}
+
+model Mission {
+  id     String      @id @default(uuid()) @db.Uuid
+  type   MissionType
+  title  String
+  config Json        @default("{}")
+  active Boolean     @default(true)
+
+  alarms AlarmMission[]
+
+  @@map("missions")
+}
+
+model AlarmMission {
+  alarmId   String @map("alarm_id") @db.Uuid
+  missionId String @map("mission_id") @db.Uuid
+
+  alarm     Alarm   @relation(fields: [alarmId], references: [id], onDelete: Cascade)
+  mission   Mission @relation(fields: [missionId], references: [id], onDelete: Restrict)
+
+  @@id([alarmId, missionId])
+  @@map("alarm_missions")
+}
+
+model WakeEvent {
+  id                 String    @id @default(uuid()) @db.Uuid
+  alarmId            String    @map("alarm_id") @db.Uuid
+  userId             String    @map("user_id") @db.Uuid
+  rangAt             DateTime  @map("rang_at")
+  dismissedAt        DateTime? @map("dismissed_at")
+  missionCompleted   Boolean   @default(false) @map("mission_completed")
+  escalated          Boolean   @default(false)
+  notificationStatus String?   @map("notification_status")
+  syncedAt           DateTime? @map("synced_at")
+
+  alarm              Alarm @relation(fields: [alarmId], references: [id], onDelete: Cascade)
+  user               User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("wake_events")
+}
+
+model BuddyLink {
+  id          String      @id @default(uuid()) @db.Uuid
+  requesterId String      @map("requester_id") @db.Uuid
+  buddyId     String      @map("buddy_id") @db.Uuid
+  status      BuddyStatus @default(pending)
+  createdAt   DateTime    @default(now()) @map("created_at")
+
+  requester   User @relation("requester", fields: [requesterId], references: [id], onDelete: Cascade)
+  buddy       User @relation("buddy", fields: [buddyId], references: [id], onDelete: Cascade)
+
+  @@unique([requesterId, buddyId])
+  @@map("buddy_links")
+}

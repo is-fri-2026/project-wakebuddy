@@ -1,0 +1,32 @@
+name: Deploy API
+
+# Manual until the repository secrets exist (see docs/deployment.md). Then switch to: on: push: branches: [main]
+on:
+  workflow_dispatch:
+
+jobs:
+  deploy-api:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: azure/login@v2
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+      - name: Build and push image to Azure Container Registry
+        run: az acr build -r "${{ secrets.ACR_NAME }}" -t "wakebuddy-api:${{ github.sha }}" -t "wakebuddy-api:latest" src/api
+
+      - name: Point the App Service at the new image
+        run: |
+          az webapp config container set -g "${{ secrets.AZURE_RG }}" -n "${{ secrets.AZURE_WEBAPP }}" \
+            --container-image-name "${{ secrets.ACR_NAME }}.azurecr.io/wakebuddy-api:${{ github.sha }}" \
+            --container-registry-url "https://${{ secrets.ACR_NAME }}.azurecr.io"
+
+      - name: Health check
+        run: |
+          for i in $(seq 1 20); do
+            curl -fsS "https://${{ secrets.AZURE_WEBAPP }}.azurewebsites.net/health" && exit 0
+            sleep 10
+          done
+          echo "Health check failed" && exit 1

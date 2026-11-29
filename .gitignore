@@ -13,4 +13,11 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 
-# Add your stack's build output below (bin/, obj/, node_modules/, __pycache__/, build/, …)
+# Build output and dependencies
+node_modules/
+dist/
+build/
+coverage/
+bin/
+obj/
+__pycache__/
