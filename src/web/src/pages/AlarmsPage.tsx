@@ -4,6 +4,7 @@ import { DAY_NAMES, describeDays } from '../format';
 import type { Alarm, AlarmInput, Mission } from '../types';
 
 const PAGE_SIZE = 5;
+const MISSION_ICON: Record<Mission['type'], string> = { math: '🧮', qr: '📷', squat: '🏋️', pushup: '💪' };
 const EMPTY: AlarmInput = { alarmTime: '07:00', weekdays: [1, 2, 3, 4, 5], missionIds: [], enabled: true, escalationMinutes: 10 };
 
 export function AlarmsPage() {
@@ -91,12 +92,14 @@ export function AlarmsPage() {
           </fieldset>
           <fieldset>
             <legend>Missions (pick at least one)</legend>
+            <div className="chips">
             {missions.map((m) => (
-              <label key={m.id} className="inline">
+              <label key={m.id} className={editing.input.missionIds.includes(m.id) ? 'chip on' : 'chip'}>
                 <input type="checkbox" checked={editing.input.missionIds.includes(m.id)} onChange={() => set({ missionIds: flip(editing.input.missionIds, m.id) })} />
-                {m.title} <span className="muted">({m.type})</span>
+                {MISSION_ICON[m.type]} {m.title}
               </label>
             ))}
+            </div>
           </fieldset>
           <label>Tell my buddy after (minutes)
             <input type="number" min={1} max={120} value={editing.input.escalationMinutes} onChange={(e) => set({ escalationMinutes: Number(e.target.value) })} required />
@@ -109,18 +112,36 @@ export function AlarmsPage() {
       )}
 
       {loading && alarms.length === 0 ? <p className="muted">Loading…</p> : alarms.length === 0 ? (
-        <p className="muted">No alarms yet. Create one to get started.</p>
+        <div className="empty card">
+          <div className="empty-icon" aria-hidden="true">⏰</div>
+          <p><strong>No alarms yet</strong></p>
+          <p className="muted">Create one, pick a mission, and WakeBuddy makes sure you get up.</p>
+        </div>
       ) : (
         <ul className="list">
           {alarms.map((a) => (
-            <li key={a.id} className={a.enabled ? 'card' : 'card off'}>
-              <div>
-                <strong className="time">{a.alarmTime}</strong>
-                <div>{describeDays(a.weekdays)} · buddy told after {a.escalationMinutes} min</div>
-                <div className="muted">{a.missionIds.map(missionTitle).join(', ')}</div>
+            <li key={a.id} className={a.enabled ? 'card alarm' : 'card alarm off'}>
+              <div className="alarm-main">
+                <div className="alarm-top">
+                  <strong className="time">{a.alarmTime}</strong>
+                  <button
+                    role="switch"
+                    aria-checked={a.enabled}
+                    aria-label={`${a.alarmTime} alarm`}
+                    className="switch"
+                    onClick={() => toggle(a)}
+                  />
+                </div>
+                <div className="days">{describeDays(a.weekdays)}</div>
+                <div className="chips">
+                  {a.missionIds.map((id) => {
+                    const m = missions.find((x) => x.id === id);
+                    return <span key={id} className="chip static">{m ? MISSION_ICON[m.type] : '•'} {missionTitle(id)}</span>;
+                  })}
+                </div>
+                <div className="muted small">👥 Buddy is told after {a.escalationMinutes} min</div>
               </div>
-              <div className="row">
-                <button className="secondary" onClick={() => toggle(a)}>{a.enabled ? 'Turn off' : 'Turn on'}</button>
+              <div className="row actions">
                 <button className="secondary" onClick={() => setEditing({ id: a.id, input: { alarmTime: a.alarmTime, weekdays: a.weekdays, missionIds: a.missionIds, enabled: a.enabled, escalationMinutes: a.escalationMinutes } })}>Edit</button>
                 <button className="danger" onClick={() => remove(a)}>Delete</button>
               </div>
