@@ -1,5 +1,6 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { Alarm, AlarmMission } from '@prisma/client';
+import { fieldError } from '../common/problem-details';
 import { PrismaService } from '../prisma/prisma.service';
 import { AlarmDto, AlarmPageDto, CreateAlarmDto, UpdateAlarmDto } from './dto/alarm.dto';
 import { daysToMask, maskToDays } from './weekdays';
@@ -96,7 +97,7 @@ export class AlarmsService {
   private async assertMissionsUsable(missionIds: string[]): Promise<void> {
     const count = await this.prisma.mission.count({ where: { id: { in: missionIds }, active: true } });
     if (count !== missionIds.length) {
-      throw new BadRequestException('Every mission must exist and be active');
+      throw fieldError('missionIds', 'Every mission must exist and be active');
     }
   }
 }

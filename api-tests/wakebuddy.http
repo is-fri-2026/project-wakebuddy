@@ -11,7 +11,7 @@
 ### Health (no auth) -> 200
 GET {{baseUrl}}/health
 
-### Register -> 201 | 400 bad input or extra fields | 409 duplicate email
+### Register -> 201 | 400 malformed JSON | 409 duplicate email | 422 invalid or extra fields
 POST {{baseUrl}}/api/auth/register
 Content-Type: application/json
 
@@ -31,28 +31,36 @@ Authorization: Bearer {{token}}
 GET {{baseUrl}}/api/missions
 Authorization: Bearer {{token}}
 
-### Create mission (admin) -> 201 | 400 | 403 member | 401
+### Get one mission -> 200 | 400 bad id | 404 not found (or disabled, for members)
+GET {{baseUrl}}/api/missions/{{missionId}}
+Authorization: Bearer {{token}}
+
+### Create mission (admin) -> 201 | 401 | 403 member | 422
 POST {{baseUrl}}/api/missions
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "type": "squat", "title": "15 squats", "config": { "reps": 15 } }
 
-### Disable mission (admin) -> 200 | 403 | 404
+### Delete mission (admin) -> 204 | 403 | 404 | 409 used by an alarm
+DELETE {{baseUrl}}/api/missions/{{missionId}}
+Authorization: Bearer {{token}}
+
+### Disable mission (admin) -> 200 | 403 | 404 | 422
 PATCH {{baseUrl}}/api/missions/{{missionId}}
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "active": false }
 
-### Create alarm -> 201 | 400 no mission, bad time, bad weekdays, inactive mission | 401
+### Create alarm -> 201 | 401 | 422 no mission, bad time, bad weekdays, inactive mission
 POST {{baseUrl}}/api/alarms
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "alarmTime": "06:30", "weekdays": [1, 2, 3, 4, 5], "missionIds": ["{{missionId}}"] }
 
-### List alarms, paginated -> 200 | 400 bad page
+### List alarms, paginated -> 200 | 422 bad page
 GET {{baseUrl}}/api/alarms?page=1&pageSize=20
 Authorization: Bearer {{token}}
 
@@ -60,7 +68,7 @@ Authorization: Bearer {{token}}
 GET {{baseUrl}}/api/alarms/{{alarmId}}
 Authorization: Bearer {{token}}
 
-### Edit alarm -> 200 | 400 | 404
+### Edit alarm -> 200 | 400 bad id | 404 | 422
 PATCH {{baseUrl}}/api/alarms/{{alarmId}}
 Authorization: Bearer {{token}}
 Content-Type: application/json
@@ -71,7 +79,7 @@ Content-Type: application/json
 DELETE {{baseUrl}}/api/alarms/{{alarmId}}
 Authorization: Bearer {{token}}
 
-### Invite buddy by email -> 201 | 400 self or bad email | 404 unknown user | 409 already linked
+### Invite buddy by email -> 201 | 409 already linked | 422 bad email, unknown user or yourself
 POST {{baseUrl}}/api/buddies
 Authorization: Bearer {{token}}
 Content-Type: application/json

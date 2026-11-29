@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Post } from '@nestjs/common';
-import { ApiBadRequestResponse, ApiBearerAuth, ApiConflictResponse, ApiCreatedResponse, ApiNoContentResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from '@nestjs/swagger';
+import { ApiBadRequestResponse, ApiBearerAuth, ApiConflictResponse, ApiCreatedResponse, ApiNoContentResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse, ApiUnprocessableEntityResponse } from '@nestjs/swagger';
 import { AuthUser } from '../auth/auth.types';
 import { CurrentUser } from '../auth/decorators';
 import { BuddiesService } from './buddies.service';
@@ -15,8 +15,8 @@ export class BuddiesController {
   @Post()
   @ApiOperation({ operationId: 'inviteBuddy', summary: 'Invite a registered user as my buddy by email' })
   @ApiCreatedResponse({ type: BuddyLinkDto })
-  @ApiBadRequestResponse({ description: 'Invalid email or inviting yourself' })
-  @ApiNotFoundResponse({ description: 'No user with that email' })
+  @ApiBadRequestResponse({ description: 'Malformed JSON' })
+  @ApiUnprocessableEntityResponse({ description: 'Invalid or unknown email, or inviting yourself' })
   @ApiConflictResponse({ description: 'A link with this user already exists' })
   invite(@CurrentUser() user: AuthUser, @Body() dto: InviteBuddyDto): Promise<BuddyLinkDto> {
     return this.buddies.invite(user.id, dto.email);

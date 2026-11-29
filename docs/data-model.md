@@ -23,7 +23,7 @@ erDiagram
     ALARM {
         uuid id PK
         uuid user_id FK "-> USER.id, not null"
-        time alarm_time "not null"
+        string alarm_time "HH:MM, not null"
         smallint weekdays_mask "bitmask 1-127"
         boolean enabled
         int escalation_minutes "default 10"
@@ -69,6 +69,18 @@ erDiagram
 | Mission | A task the user completes to dismiss an alarm | `type` is one of `math`, `qr`, `squat`, `pushup`. `squat` and `pushup` missions store their rep target in `config`. Disabled missions (`active = false`) cannot be attached to new alarms. |
 | WakeEvent | One record each time an alarm rings | `mission_completed` and `escalated` cannot both be true. `synced_at` records when the phone reported the outcome. |
 | BuddyLink | A buddy relationship between two users | Unique on (`requester_id`, `buddy_id`). A user cannot be their own buddy. Only `accepted` links receive escalations. |
+
+## Rules enforced by the database
+
+The API checks input first to give clear errors. These rules also hold if something gets past the API:
+
+- **Alarms:** `weekdays_mask` is 1 to 127, `alarm_time` is a valid `HH:MM` time, and `escalation_minutes` is 1 to 120.
+- **Buddy links:** a user can't be their own buddy, and each (`requester_id`, `buddy_id`) pair is unique. The API also blocks the same link in the other direction.
+- **Wake events:** `mission_completed` and `escalated` can't both be true.
+- **Missions:** a mission can't be deleted while an alarm uses it. Disable it instead.
+- **Users:** each email is unique.
+
+The API makes sure every alarm has at least one active mission when it is created, or when its missions are changed. The database doesn't enforce this rule.
 
 ## Business rules
 

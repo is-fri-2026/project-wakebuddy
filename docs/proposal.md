@@ -51,7 +51,7 @@ Story IDs are kept from the approved proposal so they match the issues. The Prio
 - Unhappy path: given a missing time or no mission, when I submit, then the API returns 422 with a list of field errors and nothing is saved.
 
 **M2: List my alarms**
-- Given I have alarms, when I call `GET /alarms?page=1&limit=20`, then I get my alarms with pagination metadata.
+- Given I have alarms, when I call `GET /api/alarms?page=1&pageSize=20`, then I get my alarms with pagination metadata.
 - Unhappy path: given another member's alarm ID, when I request it, then the API returns 404.
 
 **M3: Edit or delete an alarm**

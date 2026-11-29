@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
-import { ApiBadRequestResponse, ApiBearerAuth, ApiCreatedResponse, ApiNoContentResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from '@nestjs/swagger';
+import { ApiBadRequestResponse, ApiBearerAuth, ApiCreatedResponse, ApiNoContentResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse, ApiUnprocessableEntityResponse } from '@nestjs/swagger';
 import { AuthUser } from '../auth/auth.types';
 import { CurrentUser } from '../auth/decorators';
 import { PageQueryDto } from '../common/pagination';
@@ -16,7 +16,8 @@ export class AlarmsController {
   @Post()
   @ApiOperation({ operationId: 'createAlarm', summary: 'Create an alarm with at least one mission' })
   @ApiCreatedResponse({ type: AlarmDto })
-  @ApiBadRequestResponse({ description: 'Validation error or inactive mission' })
+  @ApiBadRequestResponse({ description: 'Malformed JSON' })
+  @ApiUnprocessableEntityResponse({ description: 'Validation error or inactive mission' })
   create(@CurrentUser() user: AuthUser, @Body() dto: CreateAlarmDto): Promise<AlarmDto> {
     return this.alarms.create(user.id, dto);
   }
@@ -24,7 +25,7 @@ export class AlarmsController {
   @Get()
   @ApiOperation({ operationId: 'listAlarms', summary: 'List my alarms (paginated)' })
   @ApiOkResponse({ type: AlarmPageDto })
-  @ApiBadRequestResponse({ description: 'Invalid paging parameters' })
+  @ApiUnprocessableEntityResponse({ description: 'Invalid paging parameters' })
   list(@CurrentUser() user: AuthUser, @Query() q: PageQueryDto): Promise<AlarmPageDto> {
     return this.alarms.list(user.id, q.page, q.pageSize);
   }
@@ -41,7 +42,8 @@ export class AlarmsController {
   @Patch(':id')
   @ApiOperation({ operationId: 'updateAlarm', summary: 'Edit one of my alarms' })
   @ApiOkResponse({ type: AlarmDto })
-  @ApiBadRequestResponse({ description: 'Validation error or inactive mission' })
+  @ApiBadRequestResponse({ description: 'Malformed JSON or invalid id' })
+  @ApiUnprocessableEntityResponse({ description: 'Validation error or inactive mission' })
   @ApiNotFoundResponse({ description: 'No such alarm for this user' })
   update(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateAlarmDto): Promise<AlarmDto> {
     return this.alarms.update(user.id, id, dto);

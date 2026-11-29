@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsBoolean, IsEnum, IsObject, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+import { IsBoolean, IsEnum, IsObject, IsString, MaxLength, MinLength } from 'class-validator';
+import { OptionalNotNull } from '../../common/optional';
 
 export const MISSION_TYPES = ['math', 'qr', 'squat', 'pushup'] as const;
 export type MissionTypeName = (typeof MISSION_TYPES)[number];
@@ -16,26 +17,26 @@ export class CreateMissionDto {
   title!: string;
 
   @ApiPropertyOptional({ type: 'object', additionalProperties: true, example: { reps: 10 }, description: 'squat and pushup need { reps: 1-100 }' })
-  @IsOptional()
+  @OptionalNotNull()
   @IsObject()
   config?: Record<string, unknown>;
 }
 
 export class UpdateMissionDto {
   @ApiPropertyOptional()
-  @IsOptional()
+  @OptionalNotNull()
   @IsString()
   @MinLength(1)
   @MaxLength(80)
   title?: string;
 
   @ApiPropertyOptional({ type: 'object', additionalProperties: true })
-  @IsOptional()
+  @OptionalNotNull()
   @IsObject()
   config?: Record<string, unknown>;
 
   @ApiPropertyOptional({ description: 'false disables the mission: it cannot be attached to new alarms' })
-  @IsOptional()
+  @OptionalNotNull()
   @IsBoolean()
   active?: boolean;
 }

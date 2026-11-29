@@ -25,7 +25,9 @@ export function AuthPage({ onAuthed }: { onAuthed: (user: User, token: string) =
   }
 
   return (
+    <div className="auth-page">
     <div className="auth card">
+      <div className="auth-hero" aria-hidden="true">☀</div>
       <h1>WakeBuddy</h1>
       <p className="muted">Complete a mission to stop your alarm. Your buddy is told if you don't.</p>
       <form onSubmit={submit}>
@@ -46,6 +48,7 @@ export function AuthPage({ onAuthed }: { onAuthed: (user: User, token: string) =
       <button className="link" onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setError(null); }}>
         {mode === 'login' ? 'New here? Create an account' : 'Have an account? Log in'}
       </button>
+    </div>
     </div>
   );
 }

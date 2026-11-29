@@ -2,7 +2,7 @@
 
 > A wake-up alarm that makes you complete a real task to turn it off, and notifies a buddy if you are still in bed. Built for students.
 
-**Status:** Proposal stage (week 4). The documentation is complete. The application code is not written yet. Milestones: midterm (week 8, includes cloud deployment set up in week 7), final (week 12).
+**Status:** Midterm (week 8). The API and web app run locally. Cloud deployment, the mobile app and the AI features are not done yet, and are checked at the final (week 12).
 
 ## Authors
 
@@ -23,7 +23,9 @@ Not deployed yet. Links will be added at the final milestone.
 | Health check | Not deployed yet |
 | Mobile app | Build instructions below (APK in Releases once built) |
 
-## What it does
+## What it will do
+
+This is the plan for the finished app. For the midterm, members can manage alarms and buddies, and admins can manage missions. Ringing alarms, buddy notifications and the agent are planned for the final.
 
 - A member creates alarms with a time, weekdays, and a mission.
 - When the alarm rings, the member completes the mission to stop it: a math problem, a QR scan of a code placed in the room, or squats or push-ups counted by the phone camera.
@@ -74,6 +76,13 @@ cp src/api/.env.example .env     # then edit .env as described above
 docker compose up --build
 ```
 The API runs on http://localhost:8080. On start it applies the database migrations and seeds the default missions. Check it with `curl http://localhost:8080/health`. Interactive API docs are at http://localhost:8080/docs.
+
+### Show that access rules are enforced
+This creates a test member, then uses that member's login to try an admin action. The last command should print `403`. If you run it again, use a different email address.
+```bash
+TOKEN=$(curl -s http://localhost:8080/api/auth/register -H "Content-Type: application/json" -d '{"email":"demo-member@example.com","password":"demo-password","displayName":"Demo"}' | python3 -c 'import json,sys; print(json.load(sys.stdin)["accessToken"])')
+curl -s -o /dev/null -w "%{http_code}\n" -X POST http://localhost:8080/api/missions -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d '{"type":"math","title":"Not allowed"}'
+```
 
 ### Start the web app
 ```bash

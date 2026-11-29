@@ -20,13 +20,13 @@ describe('Alarms (integration)', () => {
     expect(res.body).toMatchObject({ alarmTime: '06:30', weekdays: [1, 2, 3, 4, 5], enabled: true, escalationMinutes: 10, missionIds: [missionId] });
   });
 
-  it('M1: rejects an alarm with no mission, a bad time, or bad weekdays (400)', async () => {
+  it('M1: rejects an alarm with no mission, a bad time, or bad weekdays (422)', async () => {
     const post = (b: object) => ctx.http().post('/api/alarms').set(bearer(token)).send(b);
-    await post(body({ missionIds: [] })).expect(400);
-    await post(body({ alarmTime: '25:99' })).expect(400);
-    await post(body({ weekdays: [0, 8] })).expect(400);
-    await post(body({ weekdays: [] })).expect(400);
-    await post(body({ missionIds: ['11111111-1111-4111-8111-111111111111'] })).expect(400); // unknown mission
+    await post(body({ missionIds: [] })).expect(422);
+    await post(body({ alarmTime: '25:99' })).expect(422);
+    await post(body({ weekdays: [0, 8] })).expect(422);
+    await post(body({ weekdays: [] })).expect(422);
+    await post(body({ missionIds: ['11111111-1111-4111-8111-111111111111'] })).expect(422); // unknown mission
   });
 
   it('M2: lists my alarms in pages', async () => {
@@ -36,8 +36,8 @@ describe('Alarms (integration)', () => {
     expect(p1.body.items.map((a: { alarmTime: string }) => a.alarmTime)).toEqual(['05:00', '06:00']);
     const p2 = await ctx.http().get('/api/alarms?page=2&pageSize=2').set(bearer(token)).expect(200);
     expect(p2.body.items).toHaveLength(1);
-    await ctx.http().get('/api/alarms?page=0').set(bearer(token)).expect(400);
-    await ctx.http().get('/api/alarms?pageSize=1000').set(bearer(token)).expect(400);
+    await ctx.http().get('/api/alarms?page=0').set(bearer(token)).expect(422);
+    await ctx.http().get('/api/alarms?pageSize=1000').set(bearer(token)).expect(422);
   });
 
   it('M3: edits and deletes an alarm', async () => {
@@ -57,6 +57,20 @@ describe('Alarms (integration)', () => {
     const list = await ctx.http().get('/api/alarms').set(bearer(other)).expect(200);
     expect(list.body.total).toBe(0);
     await ctx.http().get(`/api/alarms/${alarm.id}`).set(bearer(token)).expect(200); // still there
+  });
+
+  it('M1: lists the failing fields and saves nothing', async () => {
+    const res = await ctx.http().post('/api/alarms').set(bearer(token)).send({ weekdays: [1], missionIds: [] }).expect(422);
+    expect(res.body.errors.map((e: { field: string }) => e.field).sort()).toEqual(['alarmTime', 'missionIds']);
+    expect(await ctx.prisma.alarm.count()).toBe(0);
+  });
+
+  it('M3: rejects null for required values instead of crashing (422)', async () => {
+    const { body: alarm } = await ctx.http().post('/api/alarms').set(bearer(token)).send(body()).expect(201);
+    for (const field of ['alarmTime', 'weekdays', 'missionIds', 'enabled', 'escalationMinutes']) {
+      const res = await ctx.http().patch(`/api/alarms/${alarm.id}`).set(bearer(token)).send({ [field]: null });
+      expect([field, res.status]).toEqual([field, 422]);
+    }
   });
 
   it('returns 400 for a malformed id', async () => {
