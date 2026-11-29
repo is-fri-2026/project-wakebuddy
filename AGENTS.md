@@ -8,13 +8,13 @@ Many AI coding tools read this file automatically (some use CLAUDE.md or
 ## Project
 WakeBuddy is a wake-up alarm for students. The alarm only stops when the user completes a mission (math, QR scan, or squats/push-ups counted by the phone camera). If the alarm is not dismissed in time, the user's buddy is notified. An AI agent can reschedule alarms after the user confirms. The app stores no sleep or health data.
 
-Status: proposal stage. No application code exists yet. Stack versions below are planned and will be pinned when the project is set up.
+Status: midterm. The API (auth, alarms, missions, buddies) is implemented in `src/api` with tests and a Docker setup. The web app and mobile app are not built yet.
 
 ## Stack and versions
 <!-- Planned. Pin exact versions when the projects are created (week 5). -->
-- Backend: NestJS, TypeScript, Node.js 22 (planned)
+- Backend: NestJS 11, TypeScript 5.9, Node.js 22
 - Web: React, Vite, TypeScript (planned)
-- Database / ORM: PostgreSQL 16 (Azure Database for PostgreSQL, Flexible Server); ORM not chosen yet (Prisma or TypeORM)
+- Database / ORM: PostgreSQL 16 (Azure Database for PostgreSQL, Flexible Server); ORM and migrations: Prisma 6 (`src/api/prisma`)
 - Mobile: Flutter, Dart (planned; React Native is the alternative until the iOS alarm test in week 5)
 - Test framework: Jest (API and web unit tests), Supertest (API integration tests), Flutter test (mobile)
 
@@ -27,8 +27,10 @@ Status: proposal stage. No application code exists yet. Stack versions below are
 
 ## Commands
 <!-- Planned. Replace with the real commands once the projects exist. -->
-- Run: `docker compose up` (planned)
-- Test: `npm test` in `src/api` and `src/web` (planned)
+- Run: `cp src/api/.env.example .env`, fill in `POSTGRES_PASSWORD` and `JWT_SECRET`, then `docker compose up --build`
+- Regenerate the API contract: `npm run openapi` in `src/api` (commit `docs/api/openapi.yaml`)
+- Seed missions and the admin: `npm run db:seed` in `src/api`
+- Test: `npm test` in `src/api` (needs a `wakebuddy_test` database; see `src/api/test/setup-env.ts`)
 - Lint/format: `npm run lint` (planned)
 
 ## Rules

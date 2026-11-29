@@ -1,0 +1,91 @@
+### WakeBuddy API requests (VS Code REST Client / JetBrains HTTP Client).
+### Start the API first: docker compose up --build
+### Run "Login" first and paste the accessToken below. Never commit a real token.
+
+@baseUrl = http://localhost:8080
+@token = <paste accessToken here>
+@missionId = <paste a mission id from "List missions">
+@alarmId = <paste an alarm id>
+@buddyLinkId = <paste a buddy link id>
+
+### Health (no auth) -> 200
+GET {{baseUrl}}/health
+
+### Register -> 201 | 400 bad input or extra fields | 409 duplicate email
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{ "email": "ana@example.com", "password": "a long password", "displayName": "Ana" }
+
+### Login -> 200 | 401 wrong email or password
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "ana@example.com", "password": "a long password" }
+
+### Who am I -> 200 | 401 no token
+GET {{baseUrl}}/api/auth/me
+Authorization: Bearer {{token}}
+
+### List missions -> 200 (members: active only)
+GET {{baseUrl}}/api/missions
+Authorization: Bearer {{token}}
+
+### Create mission (admin) -> 201 | 400 | 403 member | 401
+POST {{baseUrl}}/api/missions
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "type": "squat", "title": "15 squats", "config": { "reps": 15 } }
+
+### Disable mission (admin) -> 200 | 403 | 404
+PATCH {{baseUrl}}/api/missions/{{missionId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "active": false }
+
+### Create alarm -> 201 | 400 no mission, bad time, bad weekdays, inactive mission | 401
+POST {{baseUrl}}/api/alarms
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "alarmTime": "06:30", "weekdays": [1, 2, 3, 4, 5], "missionIds": ["{{missionId}}"] }
+
+### List alarms, paginated -> 200 | 400 bad page
+GET {{baseUrl}}/api/alarms?page=1&pageSize=20
+Authorization: Bearer {{token}}
+
+### Get alarm -> 200 | 400 bad id | 404 not found or not mine
+GET {{baseUrl}}/api/alarms/{{alarmId}}
+Authorization: Bearer {{token}}
+
+### Edit alarm -> 200 | 400 | 404
+PATCH {{baseUrl}}/api/alarms/{{alarmId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "alarmTime": "07:15", "enabled": false }
+
+### Delete alarm -> 204 | 404
+DELETE {{baseUrl}}/api/alarms/{{alarmId}}
+Authorization: Bearer {{token}}
+
+### Invite buddy by email -> 201 | 400 self or bad email | 404 unknown user | 409 already linked
+POST {{baseUrl}}/api/buddies
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "email": "ben@example.com" }
+
+### List my buddy links -> 200
+GET {{baseUrl}}/api/buddies
+Authorization: Bearer {{token}}
+
+### Accept an invite sent to me -> 200 | 404 (not the invited user)
+POST {{baseUrl}}/api/buddies/{{buddyLinkId}}/accept
+Authorization: Bearer {{token}}
+
+### Remove a link (either person) -> 204 | 404
+DELETE {{baseUrl}}/api/buddies/{{buddyLinkId}}
+Authorization: Bearer {{token}}

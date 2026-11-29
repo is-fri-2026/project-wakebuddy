@@ -75,5 +75,5 @@ erDiagram
 - A user can only read or change their own alarms, wake events, and buddy links. Other records return 404.
 - An alarm escalates only when its window closes with no dismissal reported. A dismissal reported after escalation is recorded, but the escalation is not undone.
 - Buddy invites are `pending` until accepted. Only accepted buddies receive notifications.
-- Schema changes are made only through versioned migrations. The database is seeded with the default missions and one admin account so a fresh environment works immediately.
+- `alarm_time` is stored as a `HH:MM` string (24-hour) and the API exposes `weekdays` as ISO day numbers 1 to 7 (Monday = 1); the database keeps the bitmask. Schema changes are made only through versioned migrations. The database is seeded with the default missions and one admin account so a fresh environment works immediately.
 - No sleep, health, or biometric data is stored.

@@ -1,31 +1,16 @@
-import { Test } from '@nestjs/testing';
-import { INestApplication } from '@nestjs/common';
-import request from 'supertest';
-import { AppModule } from '../src/app.module';
+import { createTestApp, TestContext } from './helpers';
 
-describe('GET /health (integration)', () => {
-  let app: INestApplication;
+describe('Health (integration)', () => {
+  let ctx: TestContext;
+  beforeAll(async () => (ctx = await createTestApp()));
+  afterAll(async () => ctx.app.close());
 
-  beforeAll(async () => {
-    const moduleRef = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
-
-    app = moduleRef.createNestApplication();
-    await app.init();
-  });
-
-  afterAll(async () => {
-    await app.close();
-  });
-
-  it('returns 200 with status ok and no authentication', async () => {
-    const response = await request(app.getHttpServer()).get('/health').expect(200);
-
-    expect(response.body).toEqual({ status: 'ok' });
+  it('GET /health returns 200 { status: "ok" } without a token', async () => {
+    const res = await ctx.http().get('/health').expect(200);
+    expect(res.body).toEqual({ status: 'ok' });
   });
 
   it('returns 404 for an unknown route', async () => {
-    await request(app.getHttpServer()).get('/does-not-exist').expect(404);
+    await ctx.http().get('/does-not-exist').expect(404);
   });
 });

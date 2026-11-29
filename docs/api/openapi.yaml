@@ -1,142 +1,685 @@
-openapi: 3.1.0
-info:
-  title: Project API
-  version: 1.0.0
-  description: |
-    Contract of the project's REST API. Keep it in sync with the implementation.
-servers:
-  - url: http://localhost:8080
-    description: Local
-  - url: https://example.invalid
-    description: Production (replace)
-
+openapi: 3.0.0
 paths:
   /health:
     get:
       operationId: getHealth
-      summary: Health check
-      security: []
+      parameters: []
       responses:
         "200":
-          description: Service is healthy
-
-  # Example resource — replace with your own.
-  /api/items:
-    get:
-      operationId: listItems
-      summary: List items
-      parameters:
-        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
-        - { name: pageSize, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
-      responses:
-        "200":
-          description: A page of items
+          description: Service is up
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/ItemPage" }
-        "401": { $ref: "#/components/responses/Unauthorized" }
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+      summary: Health check (no auth)
+      tags:
+        - health
+      security: []
+  /api/auth/register:
     post:
-      operationId: createItem
-      summary: Create an item
+      operationId: register
+      parameters: []
       requestBody:
         required: true
         content:
           application/json:
-            schema: { $ref: "#/components/schemas/ItemCreate" }
+            schema:
+              $ref: "#/components/schemas/RegisterDto"
       responses:
         "201":
-          description: Created
-          headers:
-            Location: { schema: { type: string } }
+          description: ""
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/Item" }
-        "400": { $ref: "#/components/responses/ValidationError" }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-
-  /api/items/{id}:
-    parameters:
-      - { name: id, in: path, required: true, schema: { type: integer } }
-    get:
-      operationId: getItem
-      summary: Get an item
+              schema:
+                $ref: "#/components/schemas/AuthResultDto"
+        "400":
+          description: Validation error
+        "409":
+          description: Email already registered
+      summary: Create a member account
+      tags: &a1
+        - auth
+      security: []
+  /api/auth/login:
+    post:
+      operationId: login
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginDto"
       responses:
         "200":
-          description: The item
+          description: ""
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/Item" }
-        "404": { $ref: "#/components/responses/NotFound" }
-    delete:
-      operationId: deleteItem
-      summary: Delete an item
+              schema:
+                $ref: "#/components/schemas/AuthResultDto"
+        "400":
+          description: Validation error
+        "401":
+          description: Wrong email or password
+      summary: Log in and receive a bearer token
+      tags: *a1
+      security: []
+  /api/auth/me:
+    get:
+      operationId: getMe
+      parameters: []
       responses:
-        "204": { description: Deleted }
-        "403": { $ref: "#/components/responses/Forbidden" }
-        "404": { $ref: "#/components/responses/NotFound" }
-
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserDto"
+        "401":
+          description: Missing or invalid token
+      security:
+        - bearer: []
+      summary: Return the logged-in user
+      tags: *a1
+  /api/alarms:
+    post:
+      operationId: createAlarm
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateAlarmDto"
+      responses:
+        "201":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AlarmDto"
+        "400":
+          description: Validation error or inactive mission
+        "401": &a2
+          description: Missing or invalid token
+      security: &a3
+        - bearer: []
+      summary: Create an alarm with at least one mission
+      tags: &a4
+        - alarms
+    get:
+      operationId: listAlarms
+      parameters:
+        - name: page
+          required: false
+          in: query
+          schema:
+            minimum: 1
+            default: 1
+            type: number
+        - name: pageSize
+          required: false
+          in: query
+          schema:
+            minimum: 1
+            maximum: 100
+            default: 20
+            type: number
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AlarmPageDto"
+        "400":
+          description: Invalid paging parameters
+        "401": *a2
+      security: *a3
+      summary: List my alarms (paginated)
+      tags: *a4
+  /api/alarms/{id}:
+    get:
+      operationId: getAlarm
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AlarmDto"
+        "400":
+          description: Invalid id
+        "401": *a2
+        "404":
+          description: No such alarm for this user
+      security: *a3
+      summary: Get one of my alarms
+      tags: *a4
+    patch:
+      operationId: updateAlarm
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateAlarmDto"
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AlarmDto"
+        "400":
+          description: Validation error or inactive mission
+        "401": *a2
+        "404":
+          description: No such alarm for this user
+      security: *a3
+      summary: Edit one of my alarms
+      tags: *a4
+    delete:
+      operationId: deleteAlarm
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Deleted
+        "400":
+          description: Invalid id
+        "401": *a2
+        "404":
+          description: No such alarm for this user
+      security: *a3
+      summary: Delete one of my alarms
+      tags: *a4
+  /api/missions:
+    get:
+      operationId: listMissions
+      parameters: []
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MissionDto"
+        "401": &a5
+          description: Missing or invalid token
+      security: &a6
+        - bearer: []
+      summary: "List missions (members: active only; admins: all)"
+      tags: &a7
+        - missions
+    post:
+      operationId: createMission
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateMissionDto"
+      responses:
+        "201":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MissionDto"
+        "400":
+          description: Validation error
+        "401": *a5
+        "403":
+          description: Admin role required
+      security: *a6
+      summary: Create a mission (admin)
+      tags: *a7
+  /api/missions/{id}:
+    patch:
+      operationId: updateMission
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateMissionDto"
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MissionDto"
+        "400":
+          description: Validation error
+        "401": *a5
+        "403":
+          description: Admin role required
+        "404":
+          description: No such mission
+      security: *a6
+      summary: Edit or disable a mission (admin)
+      tags: *a7
+  /api/buddies:
+    post:
+      operationId: inviteBuddy
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InviteBuddyDto"
+      responses:
+        "201":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BuddyLinkDto"
+        "400":
+          description: Invalid email or inviting yourself
+        "401": &a8
+          description: Missing or invalid token
+        "404":
+          description: No user with that email
+        "409":
+          description: A link with this user already exists
+      security: &a9
+        - bearer: []
+      summary: Invite a registered user as my buddy by email
+      tags: &a10
+        - buddies
+    get:
+      operationId: listBuddies
+      parameters: []
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BuddyLinkDto"
+        "401": *a8
+      security: *a9
+      summary: List my buddy links (invites sent and received)
+      tags: *a10
+  /api/buddies/{id}/accept:
+    post:
+      operationId: acceptBuddy
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BuddyLinkDto"
+        "400":
+          description: Invalid id
+        "401": *a8
+        "404":
+          description: No such invite for this user
+      security: *a9
+      summary: Accept a buddy invite sent to me
+      tags: *a10
+  /api/buddies/{id}:
+    delete:
+      operationId: removeBuddy
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Removed
+        "400":
+          description: Invalid id
+        "401": *a8
+        "404":
+          description: No such link for this user
+      security: *a9
+      summary: Decline an invite or remove a buddy
+      tags: *a10
+info:
+  title: WakeBuddy API
+  description: "REST API for WakeBuddy: mission-based alarms for students with a buddy who is notified if you do not get up."
+  version: 0.1.0
+  contact: {}
+tags: []
+servers:
+  - url: http://localhost:8080
+    description: Local
 components:
   securitySchemes:
-    bearerAuth:
-      type: http
+    bearer:
       scheme: bearer
       bearerFormat: JWT
-
+      type: http
   schemas:
-    Item:
+    RegisterDto:
       type: object
-      required: [id, name]
       properties:
-        id: { type: integer }
-        name: { type: string }
-    ItemCreate:
+        email:
+          type: string
+          example: student@example.com
+        password:
+          type: string
+          minLength: 8
+          maxLength: 72
+        displayName:
+          type: string
+          example: Ana
+      required:
+        - email
+        - password
+        - displayName
+    UserDto:
       type: object
-      required: [name]
       properties:
-        name: { type: string, minLength: 1, maxLength: 100 }
-    ItemPage:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+        displayName:
+          type: string
+        role:
+          type: string
+          enum:
+            - member
+            - admin
+      required:
+        - id
+        - email
+        - displayName
+        - role
+    AuthResultDto:
       type: object
-      required: [items, total, page, pageSize]
       properties:
-        items: { type: array, items: { $ref: "#/components/schemas/Item" } }
-        total: { type: integer }
-        page: { type: integer }
-        pageSize: { type: integer }
-    ProblemDetails:
+        accessToken:
+          type: string
+          description: Bearer token for the Authorization header
+        user:
+          $ref: "#/components/schemas/UserDto"
+      required:
+        - accessToken
+        - user
+    LoginDto:
       type: object
-      description: RFC 9457 Problem Details
       properties:
-        type: { type: string }
-        title: { type: string }
-        status: { type: integer }
-        detail: { type: string }
-        errors:
+        email:
+          type: string
+          example: student@example.com
+        password:
+          type: string
+      required:
+        - email
+        - password
+    CreateAlarmDto:
+      type: object
+      properties:
+        alarmTime:
+          type: string
+          example: 06:30
+          description: 24-hour time, HH:MM
+        weekdays:
+          example: &a11
+            - 1
+            - 2
+            - 3
+            - 4
+            - 5
+          description: ISO weekdays, 1 = Monday ... 7 = Sunday
+          type: array
+          items:
+            type: number
+        missionIds:
+          description: At least one active mission
+          type: array
+          items:
+            type: string
+            format: uuid
+        enabled:
+          type: boolean
+          default: true
+        escalationMinutes:
+          type: number
+          minimum: 1
+          maximum: 120
+          default: 10
+          description: Minutes before the buddy is notified
+      required:
+        - alarmTime
+        - weekdays
+        - missionIds
+    AlarmDto:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        alarmTime:
+          type: string
+          example: 06:30
+        weekdays:
+          type: array
+          items:
+            type: number
+        enabled:
+          type: boolean
+        escalationMinutes:
+          type: number
+        missionIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - alarmTime
+        - weekdays
+        - enabled
+        - escalationMinutes
+        - missionIds
+        - createdAt
+        - updatedAt
+    AlarmPageDto:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AlarmDto"
+        page:
+          type: number
+        pageSize:
+          type: number
+        total:
+          type: number
+      required:
+        - items
+        - page
+        - pageSize
+        - total
+    UpdateAlarmDto:
+      type: object
+      properties:
+        alarmTime:
+          type: string
+          example: 06:30
+          description: 24-hour time, HH:MM
+        weekdays:
+          example: *a11
+          description: ISO weekdays, 1 = Monday ... 7 = Sunday
+          type: array
+          items:
+            type: number
+        missionIds:
+          description: At least one active mission
+          type: array
+          items:
+            type: string
+            format: uuid
+        enabled:
+          type: boolean
+          default: true
+        escalationMinutes:
+          type: number
+          minimum: 1
+          maximum: 120
+          default: 10
+          description: Minutes before the buddy is notified
+    MissionDto:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum: &a12
+            - math
+            - qr
+            - squat
+            - pushup
+        title:
+          type: string
+        config:
           type: object
-          additionalProperties:
-            type: array
-            items: { type: string }
-
-  responses:
-    ValidationError:
-      description: Invalid input
-      content:
-        application/problem+json:
-          schema: { $ref: "#/components/schemas/ProblemDetails" }
-    Unauthorized:
-      description: Not authenticated
-      content:
-        application/problem+json:
-          schema: { $ref: "#/components/schemas/ProblemDetails" }
-    Forbidden:
-      description: Authenticated but not allowed
-      content:
-        application/problem+json:
-          schema: { $ref: "#/components/schemas/ProblemDetails" }
-    NotFound:
-      description: Resource not found
-      content:
-        application/problem+json:
-          schema: { $ref: "#/components/schemas/ProblemDetails" }
-
-security:
-  - bearerAuth: []
+          additionalProperties: true
+        active:
+          type: boolean
+      required:
+        - id
+        - type
+        - title
+        - config
+        - active
+    CreateMissionDto:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: *a12
+        title:
+          type: string
+          example: Solve 3 sums
+        config:
+          type: object
+          additionalProperties: true
+          example:
+            reps: 10
+          description: "squat and pushup need { reps: 1-100 }"
+      required:
+        - type
+        - title
+    UpdateMissionDto:
+      type: object
+      properties:
+        title:
+          type: string
+        config:
+          type: object
+          additionalProperties: true
+        active:
+          type: boolean
+          description: "false disables the mission: it cannot be attached to new alarms"
+    InviteBuddyDto:
+      type: object
+      properties:
+        email:
+          type: string
+          example: friend@example.com
+          description: Email of a registered WakeBuddy user
+      required:
+        - email
+    BuddyPersonDto:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+        displayName:
+          type: string
+      required:
+        - id
+        - email
+        - displayName
+    BuddyLinkDto:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum:
+            - pending
+            - accepted
+        direction:
+          type: string
+          enum:
+            - outgoing
+            - incoming
+          description: "outgoing: I invited them. incoming: they invited me."
+        person:
+          description: The other person in the link
+          allOf:
+            - $ref: "#/components/schemas/BuddyPersonDto"
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - status
+        - direction
+        - person
+        - createdAt

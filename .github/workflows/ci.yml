@@ -8,6 +8,23 @@ on:
 jobs:
   api-build-and-test:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: wakebuddy
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: wakebuddy_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U wakebuddy"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://wakebuddy:ci-only-password@localhost:5432/wakebuddy_test
+      JWT_SECRET: ci-only-secret-0123456789abcdef0123456789
     defaults:
       run:
         working-directory: src/api
@@ -28,6 +45,11 @@ jobs:
 
       - name: Test (unit and integration)
         run: npm test
+
+      - name: OpenAPI file is up to date
+        run: |
+          npm run openapi
+          git diff --exit-code ../../docs/api/openapi.yaml
 
   api-docker-build:
     runs-on: ubuntu-latest
