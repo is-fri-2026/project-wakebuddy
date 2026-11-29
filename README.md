@@ -49,7 +49,7 @@ flowchart LR
 
 | Part | Technology |
 |------|------------|
-| Backend | NestJS (TypeScript), OpenAPI spec |
+| Backend | NestJS (TypeScript), Prisma, OpenAPI spec |
 | Web front end | React + Vite (TypeScript) |
 | Database | PostgreSQL (Azure Database for PostgreSQL, EU region) |
 | Mobile | Flutter (Dart). *Still open: React Native is the alternative, pending the iOS alarm test.* |
@@ -60,28 +60,38 @@ Reasons: see [docs/decisions/](docs/decisions/).
 
 ## Running locally
 
-Not available yet. This section will be filled in at the midterm milestone, when the API and database are running in Docker.
-
 ### Prerequisites
-- Docker (planned)
-- Node.js 22 (planned, for API and web)
-- Flutter SDK (planned, for mobile)
+- Docker Desktop (runs the API and PostgreSQL)
+- Node.js 22 or newer (only to run the web app or the tests outside Docker)
 
 ### Configuration (secrets)
-Secrets will be read from environment variables. Copy `.env.example` to `.env` and fill in the values. The file will list: database URL, JWT signing key, and LLM API key.
-**Never commit real secrets.**
+Copy `src/api/.env.example` to `.env` in the project root and fill in the values. At minimum set `POSTGRES_PASSWORD` and `JWT_SECRET` (32+ characters, for example `openssl rand -hex 32`). Optionally set `ADMIN_EMAIL` and `ADMIN_PASSWORD` (12+ characters) to get an admin account when the API starts.
+**Never commit real secrets.** `.env` is git-ignored.
 
-### Start
+### Start the API and database
 ```bash
-# Planned for midterm:
-# docker compose up
+cp src/api/.env.example .env     # then edit .env as described above
+docker compose up --build
 ```
+The API runs on http://localhost:8080. On start it applies the database migrations and seeds the default missions. Check it with `curl http://localhost:8080/health`. Interactive API docs are at http://localhost:8080/docs.
+
+### Start the web app
+```bash
+cd src/web
+npm install
+npm run dev
+```
+Open http://localhost:5173. Log in with the admin account from `.env`, or create a member account.
 
 ### Tests
+The API integration tests use a real PostgreSQL database named `wakebuddy_test`, kept separate from the development data (the tests refuse to run against any database whose name does not end in `_test`).
 ```bash
-# Planned for midterm:
-# npm test
+docker compose up -d db
+docker compose exec db psql -U wakebuddy -c "CREATE DATABASE wakebuddy_test;"   # once
+cd src/api && npm ci && npm test
+cd ../web && npm ci && npm test
 ```
+`api-tests/wakebuddy.http` has a request for every endpoint, including the error cases.
 
 ### Mobile app
 Planned for the final milestone. It will connect to a local API by default and to the deployed API when configured.
@@ -93,7 +103,7 @@ Planned for the final milestone. It will connect to a local API by default and t
 | [docs/proposal.md](docs/proposal.md) | Problem, users, user stories, plan, risks |
 | [docs/data-model.md](docs/data-model.md) | ER diagram |
 | [docs/architecture.md](docs/architecture.md) | Components and deployment |
-| [docs/api/openapi.yaml](docs/api/openapi.yaml) | REST API contract (to be written at midterm) |
+| [docs/api/openapi.yaml](docs/api/openapi.yaml) | REST API contract (generated from the code: `npm run openapi` in `src/api`) |
 | [docs/agent.md](docs/agent.md) | Agent tools and guardrails (to be completed at final) |
 | [docs/decisions/](docs/decisions/) | Architecture decision records |
 | [docs/ai-usage-log.md](docs/ai-usage-log.md) | How we used AI tools |

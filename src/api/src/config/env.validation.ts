@@ -4,6 +4,8 @@ export interface EnvConfig {
   DATABASE_URL: string;
   JWT_SECRET: string;
   JWT_EXPIRES_IN: string;
+  /** Comma-separated browser origins allowed to call the API (the web app). */
+  CORS_ORIGINS: string[];
 }
 
 const NODE_ENVS = ['development', 'test', 'production'] as const;
@@ -33,11 +35,17 @@ export function validateEnv(raw: Record<string, unknown>): EnvConfig {
 
   const jwtExpiresIn = typeof raw.JWT_EXPIRES_IN === 'string' && raw.JWT_EXPIRES_IN ? raw.JWT_EXPIRES_IN : '1h';
 
+  const corsOrigins = (typeof raw.CORS_ORIGINS === 'string' ? raw.CORS_ORIGINS : 'http://localhost:5173')
+    .split(',')
+    .map((o) => o.trim())
+    .filter(Boolean);
+
   return {
     NODE_ENV: nodeEnv as EnvConfig['NODE_ENV'],
     PORT: port,
     DATABASE_URL: databaseUrl,
     JWT_SECRET: jwtSecret,
     JWT_EXPIRES_IN: jwtExpiresIn,
+    CORS_ORIGINS: corsOrigins,
   };
 }

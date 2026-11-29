@@ -4,7 +4,8 @@ const valid = { DATABASE_URL: 'postgresql://u:p@localhost:5432/db', JWT_SECRET: 
 
 describe('validateEnv', () => {
   it('applies defaults', () => {
-    expect(validateEnv(valid)).toMatchObject({ NODE_ENV: 'development', PORT: 8080, JWT_EXPIRES_IN: '1h' });
+    expect(validateEnv(valid)).toMatchObject({ NODE_ENV: 'development', PORT: 8080, JWT_EXPIRES_IN: '1h', CORS_ORIGINS: ['http://localhost:5173'] });
+    expect(validateEnv({ ...valid, CORS_ORIGINS: 'https://a.example, https://b.example' }).CORS_ORIGINS).toEqual(['https://a.example', 'https://b.example']);
   });
 
   it('rejects a bad PORT, NODE_ENV, DATABASE_URL, or a short JWT_SECRET', () => {

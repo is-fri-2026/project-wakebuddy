@@ -11,6 +11,8 @@ async function bootstrap(): Promise<void> {
   app.enableShutdownHooks();
 
   const config = app.get<ConfigService<EnvConfig, true>>(ConfigService);
+  // Only the listed web origins may call the API from a browser.
+  app.enableCors({ origin: config.get('CORS_ORIGINS', { infer: true }) });
   if (config.get('NODE_ENV', { infer: true }) !== 'production') {
     SwaggerModule.setup('docs', app, buildOpenApi(app)); // interactive docs at /docs outside production
   }
