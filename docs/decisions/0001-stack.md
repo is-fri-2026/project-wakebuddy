@@ -1,6 +1,6 @@
 # 0001: Technology stack
 
-**Status:** Proposed (solo project; hosting pending professor's guidance on Azure)
+**Status:** Accepted on 2026-11-29 (solo project). The professor confirmed Azure is fine; deployment is covered in week 7. The mobile framework stays open until the iOS alarm test.
 **Date:** 2026-11-06
 
 ## Context
@@ -38,5 +38,5 @@ WakeBuddy has three parts: a mobile app (Android and iOS), a web app, and a REST
 ## Revisit when
 
 - The iOS alarm test fails to support the mission mechanic.
-- The professor says Azure is not allowed or not provided for the course.
+- Azure access or student credit turns out not to work in week 7 (the professor confirmed Azure is fine).
 - Learning time for Flutter or NestJS exceeds the week 5 spike.
