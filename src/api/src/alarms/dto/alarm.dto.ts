@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
-import { ArrayMaxSize, ArrayNotEmpty, ArrayUnique, IsArray, IsBoolean, IsInt, IsOptional, IsUUID, Matches, Max, Min } from 'class-validator';
+import { ArrayMaxSize, ArrayNotEmpty, ArrayUnique, IsArray, IsBoolean, IsInt, IsUUID, Matches, Max, Min } from 'class-validator';
+import { OptionalNotNull } from '../../common/optional';
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
@@ -27,19 +28,19 @@ export class CreateAlarmDto {
   missionIds!: string[];
 
   @ApiPropertyOptional({ default: true })
-  @IsOptional()
+  @OptionalNotNull()
   @IsBoolean()
   enabled?: boolean;
 
   @ApiPropertyOptional({ minimum: 1, maximum: 120, default: 10, description: 'Minutes before the buddy is notified' })
-  @IsOptional()
+  @OptionalNotNull()
   @IsInt()
   @Min(1)
   @Max(120)
   escalationMinutes?: number;
 }
 
-export class UpdateAlarmDto extends PartialType(CreateAlarmDto) {}
+export class UpdateAlarmDto extends PartialType(CreateAlarmDto, { skipNullProperties: false }) {}
 
 export class AlarmDto {
   @ApiProperty({ format: 'uuid' }) id!: string;

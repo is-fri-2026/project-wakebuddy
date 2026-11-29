@@ -30,9 +30,9 @@ describe('Missions (integration)', () => {
     await ctx.http().patch(`/api/missions/${mission.id}`).set(bearer(member)).send({ active: false }).expect(403);
   });
 
-  it('S1: validates mission input (400) and unknown ids (404)', async () => {
-    await ctx.http().post('/api/missions').set(bearer(admin)).send({ type: 'juggling', title: 'x' }).expect(400);
-    await ctx.http().post('/api/missions').set(bearer(admin)).send({ type: 'squat', title: 'no reps' }).expect(400);
+  it('S1: validates mission input (422) and unknown ids (404)', async () => {
+    await ctx.http().post('/api/missions').set(bearer(admin)).send({ type: 'juggling', title: 'x' }).expect(422);
+    await ctx.http().post('/api/missions').set(bearer(admin)).send({ type: 'squat', title: 'no reps' }).expect(422);
     await ctx.http().patch('/api/missions/11111111-1111-4111-8111-111111111111').set(bearer(admin)).send({ active: false }).expect(404);
   });
 
@@ -45,6 +45,42 @@ describe('Missions (integration)', () => {
     const adminList = await ctx.http().get('/api/missions').set(bearer(admin)).expect(200);
     expect(adminList.body.map((m: { id: string }) => m.id)).toContain(mission.id);
 
-    await ctx.http().post('/api/alarms').set(bearer(member)).send({ alarmTime: '06:30', weekdays: [1], missionIds: [mission.id] }).expect(400);
+    await ctx.http().post('/api/alarms').set(bearer(member)).send({ alarmTime: '06:30', weekdays: [1], missionIds: [mission.id] }).expect(422);
+  });
+
+  it('S1: reads one mission; members get 404 for a disabled one, admins still see it', async () => {
+    const mission = await ctx.prisma.mission.findFirstOrThrow({ where: { type: 'math' } });
+    const url = `/api/missions/${mission.id}`;
+    const res = await ctx.http().get(url).set(bearer(member)).expect(200);
+    expect(res.body).toMatchObject({ id: mission.id, type: 'math' });
+    await ctx.http().patch(url).set(bearer(admin)).send({ active: false }).expect(200);
+    await ctx.http().get(url).set(bearer(member)).expect(404);
+    await ctx.http().get(url).set(bearer(admin)).expect(200);
+    await ctx.http().get(url).expect(401);
+  });
+
+  it('S1: only an admin can delete an unused mission (401, 403, 204, then 404)', async () => {
+    const mission = await ctx.prisma.mission.findFirstOrThrow({ where: { type: 'squat' } });
+    const url = `/api/missions/${mission.id}`;
+    await ctx.http().delete(url).expect(401);
+    await ctx.http().delete(url).set(bearer(member)).expect(403);
+    await ctx.http().delete(url).set(bearer(admin)).expect(204);
+    await ctx.http().delete(url).set(bearer(admin)).expect(404);
+    expect(await ctx.prisma.mission.findUnique({ where: { id: mission.id } })).toBeNull();
+  });
+
+  it('S1: a mission used by an alarm cannot be deleted (409)', async () => {
+    const mission = await ctx.prisma.mission.findFirstOrThrow({ where: { type: 'math' } });
+    await ctx.http().post('/api/alarms').set(bearer(member)).send({ alarmTime: '06:30', weekdays: [1], missionIds: [mission.id] }).expect(201);
+    await ctx.http().delete(`/api/missions/${mission.id}`).set(bearer(admin)).expect(409);
+    expect(await ctx.prisma.mission.findUnique({ where: { id: mission.id } })).not.toBeNull();
+  });
+
+  it('S1: rejects null when editing a mission (422)', async () => {
+    const mission = await ctx.prisma.mission.findFirstOrThrow({ where: { type: 'squat' } });
+    for (const field of ['title', 'active', 'config']) {
+      const res = await ctx.http().patch(`/api/missions/${mission.id}`).set(bearer(admin)).send({ [field]: null });
+      expect([field, res.status]).toEqual([field, 422]);
+    }
   });
 });

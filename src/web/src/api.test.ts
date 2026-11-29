@@ -22,9 +22,12 @@ describe('api client', () => {
   });
 
   it('turns an error response into an ApiError with the server message', async () => {
-    mockFetch(400, { message: ['alarmTime must be HH:MM', 'weekdays must not be empty'] });
+    mockFetch(422, {
+      title: 'Unprocessable Entity', status: 422, detail: 'Validation failed',
+      errors: [{ field: 'alarmTime', messages: ['alarmTime must be HH:MM'] }, { field: 'weekdays', messages: ['weekdays must not be empty'] }],
+    });
     await expect(api.createAlarm({ alarmTime: 'x', weekdays: [], missionIds: [], enabled: true, escalationMinutes: 10 })).rejects.toMatchObject({
-      status: 400,
+      status: 422,
       message: 'alarmTime must be HH:MM. weekdays must not be empty',
     });
   });
@@ -32,8 +35,8 @@ describe('api client', () => {
   it('logs out on a 401 when a token was sent, but not for a failed login', async () => {
     const handler = vi.fn();
     setUnauthorizedHandler(handler);
-    mockFetch(401, { message: 'Invalid email or password' });
-    await expect(api.login('a@b.c', 'x')).rejects.toBeInstanceOf(ApiError);
+    mockFetch(401, { title: 'Unauthorized', status: 401, detail: 'Invalid email or password' });
+    await expect(api.login('a@b.c', 'x')).rejects.toMatchObject({ status: 401, message: 'Invalid email or password' });
     expect(handler).not.toHaveBeenCalled();
 
     setToken('expired');

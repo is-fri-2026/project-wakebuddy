@@ -36,8 +36,10 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   if (res.status === 204) return undefined as T;
   const data: unknown = await res.json().catch(() => null);
   if (!res.ok) {
-    const message = (data as { message?: string | string[] } | null)?.message;
-    const text = Array.isArray(message) ? message.join('. ') : message ?? `Request failed (${res.status})`;
+    // Errors are Problem Details (application/problem+json). A 422 also lists what is wrong with each field.
+    const problem = data as { detail?: string; errors?: { messages: string[] }[] } | null;
+    const fieldMessages = problem?.errors?.flatMap((e) => e.messages) ?? [];
+    const text = fieldMessages.length > 0 ? fieldMessages.join('. ') : problem?.detail ?? `Request failed (${res.status})`;
     // A 401 on a call that carried a token means the session ended; the login endpoint's own 401 is a wrong password.
     if (res.status === 401 && token) onUnauthorized();
     throw new ApiError(res.status, text);
@@ -53,6 +55,7 @@ export const api = {
   listMissions: () => request<Mission[]>('GET', '/api/missions'),
   createMission: (type: MissionType, title: string, config: Record<string, unknown>) => request<Mission>('POST', '/api/missions', { type, title, config }),
   updateMission: (id: string, patch: Partial<Pick<Mission, 'title' | 'active' | 'config'>>) => request<Mission>('PATCH', `/api/missions/${id}`, patch),
+  deleteMission: (id: string) => request<void>('DELETE', `/api/missions/${id}`),
 
   listAlarms: (page: number, pageSize: number) => request<AlarmPage>('GET', `/api/alarms?page=${page}&pageSize=${pageSize}`),
   createAlarm: (input: AlarmInput) => request<Alarm>('POST', '/api/alarms', input),

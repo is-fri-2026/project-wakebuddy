@@ -1,5 +1,5 @@
 import { Body, Controller, Get, HttpCode, Post } from '@nestjs/common';
-import { ApiBearerAuth, ApiConflictResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse, ApiBadRequestResponse, ApiCreatedResponse, ApiOkResponse } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiConflictResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse, ApiUnprocessableEntityResponse, ApiBadRequestResponse, ApiCreatedResponse, ApiOkResponse } from '@nestjs/swagger';
 import { AuthService } from './auth.service';
 import { AuthUser } from './auth.types';
 import { CurrentUser, Public } from './decorators';
@@ -14,7 +14,8 @@ export class AuthController {
   @Post('register')
   @ApiOperation({ operationId: 'register', summary: 'Create a member account' })
   @ApiCreatedResponse({ type: AuthResultDto })
-  @ApiBadRequestResponse({ description: 'Validation error' })
+  @ApiBadRequestResponse({ description: 'Malformed JSON' })
+  @ApiUnprocessableEntityResponse({ description: 'Validation error' })
   @ApiConflictResponse({ description: 'Email already registered' })
   register(@Body() dto: RegisterDto): Promise<AuthResultDto> {
     return this.auth.register(dto);
@@ -25,7 +26,8 @@ export class AuthController {
   @HttpCode(200)
   @ApiOperation({ operationId: 'login', summary: 'Log in and receive a bearer token' })
   @ApiOkResponse({ type: AuthResultDto })
-  @ApiBadRequestResponse({ description: 'Validation error' })
+  @ApiBadRequestResponse({ description: 'Malformed JSON' })
+  @ApiUnprocessableEntityResponse({ description: 'Validation error' })
   @ApiUnauthorizedResponse({ description: 'Wrong email or password' })
   login(@Body() dto: LoginDto): Promise<AuthResultDto> {
     return this.auth.login(dto);

@@ -13,12 +13,12 @@ describe('Auth (integration)', () => {
     expect(JSON.stringify(res.body)).not.toContain('longenough1');
   });
 
-  it('ignores an attempt to self-assign the admin role (400, field rejected)', async () => {
-    await ctx.http().post('/api/auth/register').send({ email: 'x@example.com', password: 'longenough1', displayName: 'X', role: 'admin' }).expect(400);
+  it('rejects an attempt to self-assign the admin role (422)', async () => {
+    await ctx.http().post('/api/auth/register').send({ email: 'x@example.com', password: 'longenough1', displayName: 'X', role: 'admin' }).expect(422);
   });
 
-  it('rejects weak input (400) and a duplicate email (409)', async () => {
-    await ctx.http().post('/api/auth/register').send({ email: 'not-an-email', password: 'short', displayName: '' }).expect(400);
+  it('rejects weak input (422) and a duplicate email (409)', async () => {
+    await ctx.http().post('/api/auth/register').send({ email: 'not-an-email', password: 'short', displayName: '' }).expect(422);
     await register(ctx, 'dup@example.com');
     await ctx.http().post('/api/auth/register').send({ email: 'dup@example.com', password: 'longenough1', displayName: 'D' }).expect(409);
   });

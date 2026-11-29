@@ -14,14 +14,18 @@ jobs:
         with:
           creds: ${{ secrets.AZURE_CREDENTIALS }}
 
+      # Built here, not with "az acr build": student subscriptions are reported to block ACR Tasks.
       - name: Build and push image to Azure Container Registry
-        run: az acr build -r "${{ secrets.ACR_NAME }}" -t "wakebuddy-api:${{ github.sha }}" -t "wakebuddy-api:latest" src/api
+        run: |
+          IMAGE="${{ secrets.ACR_NAME }}.azurecr.io/wakebuddy-api:${{ github.sha }}"
+          az acr login -n "${{ secrets.ACR_NAME }}"
+          docker build -t "$IMAGE" src/api
+          docker push "$IMAGE"
 
       - name: Point the App Service at the new image
         run: |
-          az webapp config container set -g "${{ secrets.AZURE_RG }}" -n "${{ secrets.AZURE_WEBAPP }}" \
-            --container-image-name "${{ secrets.ACR_NAME }}.azurecr.io/wakebuddy-api:${{ github.sha }}" \
-            --container-registry-url "https://${{ secrets.ACR_NAME }}.azurecr.io"
+          az webapp config container set -g "${{ secrets.AZURE_RG }}" -n "${{ secrets.AZURE_WEBAPP }}" -o none \
+            --container-image-name "${{ secrets.ACR_NAME }}.azurecr.io/wakebuddy-api:${{ github.sha }}"
 
       - name: Health check
         run: |

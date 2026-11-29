@@ -1,5 +1,6 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { BuddyLink, User } from '@prisma/client';
+import { fieldError } from '../common/problem-details';
 import { PrismaService } from '../prisma/prisma.service';
 import { BuddyLinkDto } from './dto/buddy.dto';
 
@@ -23,8 +24,8 @@ export class BuddiesService {
 
   async invite(me: string, email: string): Promise<BuddyLinkDto> {
     const target = await this.prisma.user.findUnique({ where: { email } });
-    if (!target) throw new NotFoundException('No WakeBuddy user with that email');
-    if (target.id === me) throw new BadRequestException('You cannot be your own buddy');
+    if (!target) throw fieldError('email', 'No WakeBuddy user has that email');
+    if (target.id === me) throw fieldError('email', 'You cannot be your own buddy');
 
     const existing = await this.prisma.buddyLink.findFirst({
       where: { OR: [{ requesterId: me, buddyId: target.id }, { requesterId: target.id, buddyId: me }] },

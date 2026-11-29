@@ -37,9 +37,23 @@ paths:
               schema:
                 $ref: "#/components/schemas/AuthResultDto"
         "400":
-          description: Validation error
+          description: Malformed JSON
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetailsDto"
         "409":
           description: Email already registered
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetailsDto"
+        "422":
+          description: Validation error
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetailsDto"
       summary: Create a member account
       tags: &a1
         - auth
@@ -62,9 +76,23 @@ paths:
               schema:
                 $ref: "#/components/schemas/AuthResultDto"
         "400":
-          description: Validation error
+          description: Malformed JSON
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetailsDto"
         "401":
           description: Wrong email or password
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetailsDto"
+        "422":
+          description: Validation error
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetailsDto"
       summary: Log in and receive a bearer token
       tags: *a1
       security: []
@@ -81,6 +109,10 @@ paths:
                 $ref: "#/components/schemas/UserDto"
         "401":
           description: Missing or invalid token
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetailsDto"
       security:
         - bearer: []
       summary: Return the logged-in user
@@ -103,9 +135,23 @@ paths:
               schema:
                 $ref: "#/components/schemas/AlarmDto"
         "400":
-          description: Validation error or inactive mission
+          description: Malformed JSON
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetailsDto"
         "401": &a2
           description: Missing or invalid token
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetailsDto"
+        "422":
+          description: Validation error or inactive mission
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetailsDto"
       security: &a3
         - bearer: []
       summary: Create an alarm with at least one mission
@@ -136,9 +182,13 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AlarmPageDto"
-        "400":
-          description: Invalid paging parameters
         "401": *a2
+        "422":
+          description: Invalid paging parameters
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetailsDto"
       security: *a3
       summary: List my alarms (paginated)
       tags: *a4
@@ -160,9 +210,17 @@ paths:
                 $ref: "#/components/schemas/AlarmDto"
         "400":
           description: Invalid id
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetailsDto"
         "401": *a2
         "404":
           description: No such alarm for this user
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetailsDto"
       security: *a3
       summary: Get one of my alarms
       tags: *a4
@@ -188,10 +246,24 @@ paths:
               schema:
                 $ref: "#/components/schemas/AlarmDto"
         "400":
-          description: Validation error or inactive mission
+          description: Malformed JSON or invalid id
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetailsDto"
         "401": *a2
         "404":
           description: No such alarm for this user
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetailsDto"
+        "422":
+          description: Validation error or inactive mission
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetailsDto"
       security: *a3
       summary: Edit one of my alarms
       tags: *a4
@@ -208,9 +280,17 @@ paths:
           description: Deleted
         "400":
           description: Invalid id
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetailsDto"
         "401": *a2
         "404":
           description: No such alarm for this user
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetailsDto"
       security: *a3
       summary: Delete one of my alarms
       tags: *a4
@@ -229,6 +309,10 @@ paths:
                   $ref: "#/components/schemas/MissionDto"
         "401": &a5
           description: Missing or invalid token
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetailsDto"
       security: &a6
         - bearer: []
       summary: "List missions (members: active only; admins: all)"
@@ -251,14 +335,59 @@ paths:
               schema:
                 $ref: "#/components/schemas/MissionDto"
         "400":
-          description: Validation error
+          description: Malformed JSON
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetailsDto"
         "401": *a5
         "403":
           description: Admin role required
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetailsDto"
+        "422":
+          description: Validation error
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetailsDto"
       security: *a6
       summary: Create a mission (admin)
       tags: *a7
   /api/missions/{id}:
+    get:
+      operationId: getMission
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MissionDto"
+        "400":
+          description: Invalid id
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetailsDto"
+        "401": *a5
+        "404":
+          description: No such mission, or it is disabled and the caller is a member
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetailsDto"
+      security: *a6
+      summary: "Get one mission (members: active only)"
+      tags: *a7
     patch:
       operationId: updateMission
       parameters:
@@ -281,14 +410,71 @@ paths:
               schema:
                 $ref: "#/components/schemas/MissionDto"
         "400":
-          description: Validation error
+          description: Malformed JSON or invalid id
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetailsDto"
         "401": *a5
         "403":
           description: Admin role required
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetailsDto"
         "404":
           description: No such mission
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetailsDto"
+        "422":
+          description: Validation error
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetailsDto"
       security: *a6
       summary: Edit or disable a mission (admin)
+      tags: *a7
+    delete:
+      operationId: deleteMission
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Deleted
+        "400":
+          description: Invalid id
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetailsDto"
+        "401": *a5
+        "403":
+          description: Admin role required
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetailsDto"
+        "404":
+          description: No such mission
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetailsDto"
+        "409":
+          description: An alarm uses this mission. Disable it instead.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetailsDto"
+      security: *a6
+      summary: Delete a mission that no alarm uses (admin)
       tags: *a7
   /api/buddies:
     post:
@@ -308,13 +494,29 @@ paths:
               schema:
                 $ref: "#/components/schemas/BuddyLinkDto"
         "400":
-          description: Invalid email or inviting yourself
+          description: Malformed JSON
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetailsDto"
         "401": &a8
           description: Missing or invalid token
-        "404":
-          description: No user with that email
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetailsDto"
         "409":
           description: A link with this user already exists
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetailsDto"
+        "422":
+          description: Invalid or unknown email, or inviting yourself
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetailsDto"
       security: &a9
         - bearer: []
       summary: Invite a registered user as my buddy by email
@@ -354,9 +556,17 @@ paths:
                 $ref: "#/components/schemas/BuddyLinkDto"
         "400":
           description: Invalid id
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetailsDto"
         "401": *a8
         "404":
           description: No such invite for this user
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetailsDto"
       security: *a9
       summary: Accept a buddy invite sent to me
       tags: *a10
@@ -374,9 +584,17 @@ paths:
           description: Removed
         "400":
           description: Invalid id
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetailsDto"
         "401": *a8
         "404":
           description: No such link for this user
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetailsDto"
       security: *a9
       summary: Decline an invite or remove a buddy
       tags: *a10
@@ -683,3 +901,45 @@ components:
         - direction
         - person
         - createdAt
+    FieldErrorDto:
+      type: object
+      properties:
+        field:
+          type: string
+          example: alarmTime
+        messages:
+          type: array
+          items:
+            type: string
+      required:
+        - field
+        - messages
+    ProblemDetailsDto:
+      type: object
+      properties:
+        type:
+          type: string
+          example: about:blank
+        title:
+          type: string
+          example: Unprocessable Entity
+        status:
+          type: number
+          example: 422
+        detail:
+          type: string
+          example: Validation failed
+        instance:
+          type: string
+          example: /api/alarms
+        errors:
+          description: "Only on 422: what is wrong with each field"
+          type: array
+          items:
+            $ref: "#/components/schemas/FieldErrorDto"
+      required:
+        - type
+        - title
+        - status
+        - detail
+        - instance

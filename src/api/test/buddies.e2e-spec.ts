@@ -35,10 +35,11 @@ describe('Buddies (integration)', () => {
     expect(list.body).toEqual([]);
   });
 
-  it('M5: rejects self-invites (400), unknown users (404), duplicates in either direction (409), bad email (400)', async () => {
-    await ctx.http().post('/api/buddies').set(bearer(ana)).send({ email: 'ana@example.com' }).expect(400);
-    await ctx.http().post('/api/buddies').set(bearer(ana)).send({ email: 'nobody@example.com' }).expect(404);
-    await ctx.http().post('/api/buddies').set(bearer(ana)).send({ email: 'nope' }).expect(400);
+  it('M5: rejects self-invites, unknown users and bad emails (422), and duplicates in either direction (409)', async () => {
+    await ctx.http().post('/api/buddies').set(bearer(ana)).send({ email: 'ana@example.com' }).expect(422);
+    await ctx.http().post('/api/buddies').set(bearer(ana)).send({ email: 'nobody@example.com' }).expect(422);
+    await ctx.http().post('/api/buddies').set(bearer(ana)).send({ email: 'nope' }).expect(422);
+    expect(await ctx.prisma.buddyLink.count()).toBe(0);
     await ctx.http().post('/api/buddies').set(bearer(ana)).send({ email: 'ben@example.com' }).expect(201);
     await ctx.http().post('/api/buddies').set(bearer(ana)).send({ email: 'ben@example.com' }).expect(409);
     await ctx.http().post('/api/buddies').set(bearer(ben)).send({ email: 'ana@example.com' }).expect(409);

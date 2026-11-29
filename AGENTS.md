@@ -8,15 +8,15 @@ Many AI coding tools read this file automatically (some use CLAUDE.md or
 ## Project
 WakeBuddy is a wake-up alarm for students. The alarm only stops when the user completes a mission (math, QR scan, or squats/push-ups counted by the phone camera). If the alarm is not dismissed in time, the user's buddy is notified. An AI agent can reschedule alarms after the user confirms. The app stores no sleep or health data.
 
-Status: midterm. The API (auth, alarms, missions, buddies) is implemented in `src/api` with tests and a Docker setup. The web app and mobile app are not built yet.
+Status: midterm. The API (auth, alarms, missions, buddies) is implemented in `src/api` with tests and a Docker setup. The web app (login, alarms, buddies, admin missions) is in `src/web`. The mobile app, LLM summary, agent and cloud deployment are not done yet.
 
 ## Stack and versions
 <!-- Planned. Pin exact versions when the projects are created (week 5). -->
 - Backend: NestJS 11, TypeScript 5.9, Node.js 22
-- Web: React, Vite, TypeScript (planned)
+- Web: React 19, Vite 6, TypeScript 5.9 (tests use Vitest)
 - Database / ORM: PostgreSQL 16 (Azure Database for PostgreSQL, Flexible Server); ORM and migrations: Prisma 6 (`src/api/prisma`)
 - Mobile: Flutter, Dart (planned; React Native is the alternative until the iOS alarm test in week 5)
-- Test framework: Jest (API and web unit tests), Supertest (API integration tests), Flutter test (mobile)
+- Test framework: Jest (API), Vitest (web), Supertest (API integration tests), Flutter test (mobile)
 
 ## Structure
 - `src/` — backend and web (`src/api` for NestJS, `src/web` for React)
@@ -30,10 +30,11 @@ Status: midterm. The API (auth, alarms, missions, buddies) is implemented in `sr
 - Run: `cp src/api/.env.example .env`, fill in `POSTGRES_PASSWORD` and `JWT_SECRET`, then `docker compose up --build`
 - Regenerate the API contract: `npm run openapi` in `src/api` (commit `docs/api/openapi.yaml`)
 - Seed missions and the admin: `npm run db:seed` in `src/api`
-- Test: `npm test` in `src/api` (needs a `wakebuddy_test` database; see `src/api/test/setup-env.ts`)
+- Test: `npm test` in `src/api` (needs a `wakebuddy_test` database; see `src/api/test/setup-env.ts`) and in `src/web`
 - Lint/format: `npm run lint` (planned)
 
 ## Rules
+- Every API error uses Problem Details (`src/api/src/common/problem-details.ts`): 422 for invalid input, 400 for malformed JSON or ids.
 - Keep `docs/api/openapi.yaml` in sync with every API change.
 - Business logic goes in the service layer, not in controllers/endpoints.
 - Use DTOs for API input/output, never database entities.
